@@ -56,7 +56,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body>
   <a class="skip" href="#kalkyl">Hoppa till kalkylatorn</a>
@@ -108,6 +108,8 @@
           <h2>Kalkylator</h2>
           <p>Sök en produkt eller bläddra efter materialtyp och fabrikat. Mängden räknas med tillverkarens eget åtgångsvärde.</p>
         </div>
+
+        <p class="shared" id="sharedNote" role="status" hidden><span id="sharedText"></span> <button type="button" class="linkbtn" id="sharedClose">Visa min egen</button></p>
 
         <div class="calc">
           <form class="card calc__form" id="calcForm" novalidate>
@@ -357,7 +359,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=47"></script>
-  <script src="app.js?v=47"></script>
+  <script src="data.js?v=48"></script>
+  <script src="app.js?v=48"></script>
 </body>
 </html>

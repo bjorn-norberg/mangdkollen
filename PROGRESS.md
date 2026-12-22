@@ -3,7 +3,7 @@
 Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 
 ## Nuläge
-- **v47 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester, v47 rumsmått). v39 (56d6446) bekräftades fungera på iPhone.
+- **v48 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester, v47 rumsmått, v48 delbar länk). v39 (56d6446) bekräftades fungera på iPhone.
 - Mörkt tema är standard (`:root`), ljust via `:root[data-theme="light"]`. `syncTheme()` sätter `theme-color`.
 - Topbar: helt solid, ingen blur. `apple-mobile-web-app-status-bar-style` = `black`.
 - Standalone-tabbar: halvgenomskinlig med blur (användarens val).
@@ -27,9 +27,11 @@ Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 ## Rumsmått – klart i v47
 "Räkna från rumsmått" under Yta: längd × bredd för upp till 20 rum, summan blir ytan. Sparas i `calc.rooms`. Halvifyllt rum ger ett fel i stället för att hoppas över.
 
+## Delbar länk – klart i v48
+Knapp vid resultatet: delningsmenyn på telefon, kopiering på dator. Allt ligger i adressens #-del (`#p=A229&n=alfix-planemix-10&a=…`), format beskrivet vid `shareUrl` i app.js. Åtgångsradernas id (A001 …) får därför inte återanvändas för andra produkter, och byter en produkt namn slutar gamla länkar att fungera. Mottagarens egen uträkning skrivs inte över förrän hen ändrar något.
+
 ## Idéer
-- Inköpslista
+- ~~Inköpslista~~ – användaren valde bort den 2026-12-22
 - Baklängesräkning ("jag har X säckar")
-- Delbar länk
 - Fällbara "Ändra produkt"-val
 - Källinfo vid resultatet

@@ -1,4 +1,4 @@
-/* Mängdkollen v47 */
+/* Mängdkollen v48 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
@@ -507,7 +507,7 @@
     var snapshot = { group: state.group, brand: state.brand, usageId: state.usageId, perGroup: state.perGroup,
       fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick, tOwn: state.tOwn, rooms: state.rooms };
     SAVED_INPUTS.forEach(function (k) { snapshot[k] = el[k].value; });
-    store.set('calc', snapshot);
+    saveCalc(snapshot);
 
     if (!u) {
       el.info.innerHTML = '';
@@ -620,7 +620,7 @@
       }
       html += '<dt>Spill</dt><dd>' + nf0.format(W * 100) + ' %</dd></dl>';
     }
-    html += checkNote(u) + sourceLink(u);
+    html += shareButton() + checkNote(u) + sourceLink(u);
     el.result.innerHTML = html;
   }
 
@@ -696,6 +696,119 @@
   window.addEventListener('resize', syncNav);
   syncNav();
 
+  /* ---- Dela en uträkning ----
+     Allt ligger i adressens #-del, som webbläsaren aldrig skickar till servern:
+     #p=A038&n=alfix-planemix-10&a=18.48&t=10&w=5&k=20
+     p = åtgångsrad, n = produktnamn (kontroll), a = yta, t = tjocklek, w = spill, k = förpackning, c = egen förpackning.
+     Fog: L, B, jw, jd, r (densitet). Silikon: sw, sd, sl. */
+  var SHARE_FIELDS = {
+    a: 'area', t: 'thickness', L: 'tileL', B: 'tileB', jw: 'jointW', jd: 'jointD', sw: 'sealW', sd: 'sealD', sl: 'sealLen'
+  };
+  var SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 11H5.5v9h13v-9H17"/></svg>';
+  // Telefoner har en egen delningsmeny. På datorn är det enklare att få texten och länken kopierade.
+  var phoneShare = !!navigator.share && window.matchMedia('(pointer: coarse)').matches;
+  function shareButton() {
+    return '<button type="button" class="btn2 share" data-share>' + SHARE_ICON + '<span>' + (phoneShare ? 'Dela uträkningen' : 'Kopiera uträkningen med länk') + '</span></button>';
+  }
+  function slug(u) { return norm(u.brand === 'Generell' ? u.product : fullName(u)).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  // Vilka fält som behövs för produkten
+  function shareKeys(u) {
+    return u.model === 'SEALANT' ? ['sw', 'sd', 'sl'] : u.model === 'JOINT' ? ['a', 'L', 'B', 'jw', 'jd'] :
+      u.model === 'AREA_THICKNESS' || u.model === 'VOLUME_YIELD' ? ['a', 't'] : ['a'];
+  }
+  function shareUrl(u) {
+    var q = ['p=' + u.id, 'n=' + slug(u)];
+    shareKeys(u).forEach(function (k) { q.push(k + '=' + num(el[SHARE_FIELDS[k]])); });
+    if (u.id === 'FOG') q.push('r=' + num(el.jointRho));
+    q.push('w=' + el.waste.value);
+    if (el.packSelect.value !== 'custom') q.push('k=' + el.packSelect.value);
+    else if (num(el.pack) > 0) q.push('c=' + num(el.pack));
+    return location.origin + location.pathname + '#' + q.join('&');
+  }
+  function shareText(u) {
+    var t = function (n, s) { var x = n.querySelector(s); return x ? x.textContent.trim() : ''; };
+    var res = el.result, bags = res.querySelector('.bags:not(.bags--extra)'), amountText = t(res, '.big__num') + ' ' + t(res, '.big__unit').replace(' inkl. spill', '');
+    var lines = [t(res, '.result__product') + ': ' + (bags ? t(bags, '.bags__num') + ' ' + t(bags, '.bags__txt').split(', ')[0].split(' · ')[0] + ', ' + amountText : amountText)];
+    res.querySelectorAll('.bags--extra').forEach(function (b) { lines.push(t(b, '.bags__num') + ' ' + t(b, '.bags__txt')); });
+    var v = function (k) { return nf2.format(num(el[k])); };
+    lines.push((u.model === 'SEALANT' ? 'Fog ' + v('sealW') + ' × ' + v('sealD') + ' mm, ' + v('sealLen') + ' m' :
+      v('area') + ' m²' + (u.model === 'JOINT' ? ', platta ' + v('tileL') + ' × ' + v('tileB') + ' cm, fog ' + v('jointW') + ' × ' + v('jointD') + ' mm' :
+        shareKeys(u).indexOf('t') > 0 ? ', ' + v('thickness') + ' mm' : isTrowel(u) ? ', fixkam ' + trowelLabel(u) : '')) + ', ' + el.waste.value + ' % spill');
+    return lines.join('\n');
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error('Urklipp saknas'));
+  }
+  el.result.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-share]');
+    if (!b) return;
+    var u = current(), text = shareText(u), url = shareUrl(u), label = b.querySelector('span'), old = label.textContent;
+    if (phoneShare) {
+      navigator.share({ title: 'Mängdkollen', text: text, url: url }).catch(function () {}); // avbruten delning är inget fel
+      return;
+    }
+    copyText(text + '\n' + url).then(function () {
+      label.textContent = srResult.textContent = 'Kopierat';
+      setTimeout(function () { label.textContent = old; }, 2000);
+    }, function () { window.prompt('Kopiera länken:', url); });
+  });
+
+  // Läser en delad länk. Ger null om adressen inte är en sådan, och { error } om den inte går att använda.
+  function readShare() {
+    if (!/^#p=/.test(location.hash)) return null;
+    var q = {}, bad = { error: 'Länken är ofullständig, så uträkningen kunde inte öppnas.' };
+    location.hash.slice(1).split('&').forEach(function (s) { var i = s.indexOf('='); if (i > 0) q[s.slice(0, i)] = s.slice(i + 1); });
+    var u = q.p === 'FOG' ? GENERIC.joint : q.p === 'SIL' ? GENERIC.seal : D.usage.find(function (x) { return x.id === q.p; });
+    if (!u || !u.enabled || slug(u) !== q.n) return { error: 'Produkten i länken finns inte längre i registret.' };
+    // bara vanliga positiva tal
+    var good = function (s) { return /^\d{1,7}(\.\d{1,6})?$/.test(s || '') && +s > 0; };
+    if (!shareKeys(u).every(function (k) { return good(q[k]); })) return bad;
+    if (!/^\d{1,2}$/.test(q.w || '') || +q.w > 30 || (u.id === 'FOG' && !good(q.r))) return bad;
+    return { u: u, q: q, pack: good(q.c) ? null : q.k, custom: good(q.c) ? q.c : null };
+  }
+  // En delad uträkning visas utan att skriva över besökarens egen. Den egna ersätts först när man ändrar något.
+  var shared = null, sharedNote = $('#sharedNote');
+  function saveCalc(snapshot) {
+    if (shared) {
+      var now = JSON.stringify(snapshot);
+      if (shared.snap == null) shared.snap = now;
+      if (shared.snap === now) return;
+      endShared();
+    }
+    store.set('calc', snapshot);
+  }
+  function endShared() {
+    shared = null; sharedNote.hidden = true;
+    if (/^#p=/.test(location.hash)) endSharedAddress();
+  }
+  function endSharedAddress() { history.replaceState(history.state, '', location.pathname + location.search); }
+  function applyShare(s) {
+    var u = s.u, generic = u.id === 'FOG' || u.id === 'SIL', comma = function (v) { return String(+v).replace('.', ','); };
+    state.group = u.model === 'JOINT' ? 'Fog' : u.model === 'SEALANT' ? 'Silikon' : u.group;
+    state.fogId = isFog() && !generic ? u.id : null;
+    state.rho = u.id === 'FOG' ? comma(s.q.r) : null;
+    if (!isFog()) { state.brand = u.brand; state.usageId = u.id; }
+    state.rooms = null;
+    shareKeys(u).forEach(function (k) { el[SHARE_FIELDS[k]].value = comma(s.q[k]); });
+    el.waste.value = s.q.w;
+    if (s.q.t) { state.tKey = u.group === 'Fix' ? 'fix' : 'std'; state.tOwn[state.tKey] = true; }
+    shared = { snap: null };
+  }
+  function showShared(text, own) {
+    $('#sharedText').textContent = text;
+    $('#sharedClose').textContent = own ? 'Visa min egen' : 'Stäng';
+    sharedNote.hidden = false;
+  }
+  $('#sharedClose').addEventListener('click', function () {
+    var reload = !!shared && hadOwn;
+    endShared(); sharedNote.hidden = true;
+    if (reload) location.reload(); // den egna uträkningen ligger kvar i webbläsaren
+    else el.result.focus({ preventScroll: true });
+  });
+  // Appen är redan öppen och man trycker på en delad länk
+  window.addEventListener('hashchange', function () { if (/^#p=/.test(location.hash)) location.reload(); });
+
   function selectUsage(id) {
     var generic = GENERIC.joint.id === id ? GENERIC.joint : GENERIC.seal.id === id ? GENERIC.seal : null;
     var u = generic || D.usage.find(function (x) { return x.id === id; });
@@ -719,8 +832,23 @@
     state.rooms = state.rooms.slice(0, MAX_ROOMS).map(function (r) { return { l: String(r && r.l || ''), b: String(r && r.b || '') }; });
     if (!state.rooms.length) state.rooms = null;
   }
+  var share = readShare(), hadOwn = !!store.get('calc');
+  if (share && share.u) applyShare(share);
   renderRooms();
-  renderChips(); renderBrands(); renderUsage(); update();
+  renderChips(); renderBrands(); renderUsage();
+  if (shared) {
+    if (share.custom) { el.packSelect.value = 'custom'; el.pack.value = String(+share.custom).replace('.', ','); syncPackCustom(); }
+    else if (Array.prototype.some.call(el.packSelect.options, function (o) { return o.value === share.pack; })) { el.packSelect.value = share.pack; syncPackCustom(); }
+  }
+  update();
+  if (share) {
+    showShared(share.error || 'Det här är en delad uträkning.' + (hadOwn ? ' Din egen finns kvar tills du ändrar något här.' : ''), !!shared && hadOwn);
+    if (!shared) endSharedAddress();
+    window.addEventListener('load', function () {
+      // upplysningen överst och svaret i den gula raden (mobil) eller i kortet bredvid (dator)
+      setTimeout(function () { document.getElementById('kalkyl').scrollIntoView({ behavior: 'instant', block: 'start' }); }, 50);
+    });
+  }
 
   /* =========================================================
      Produktregister
