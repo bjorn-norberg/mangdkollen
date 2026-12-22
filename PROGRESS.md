@@ -3,7 +3,7 @@
 Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 
 ## Nuläge
-- **v46 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester). v39 (56d6446) bekräftades fungera på iPhone.
+- **v47 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester, v47 rumsmått). v39 (56d6446) bekräftades fungera på iPhone.
 - Mörkt tema är standard (`:root`), ljust via `:root[data-theme="light"]`. `syncTheme()` sätter `theme-color`.
 - Topbar: helt solid, ingen blur. `apple-mobile-web-app-status-bar-style` = `black`.
 - Standalone-tabbar: halvgenomskinlig med blur (användarens val).
@@ -24,10 +24,12 @@ Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 5. Design – klart i v44: starttjocklek som passar produkten (eget värde ändras aldrig, knapp "Räkna med X mm" vid fel), Yta och tjocklek bredvid varandra högre upp på mobilen, gul yta bara på resultatet, tydlig "Räkna"-knapp, jämnare avstånd och hopp. Typsnittet Archivo (`fonts/`, OFL) för rubriker och siffror är med i v45.
 6. Automatiska räknetester (`tools/test.js`, bara lokalt) och rensad CSS – klart i v46. Service workern kan inte testas i den inbyggda webbläsaren på riktiga sajten (registreringen nekas där); Edge fungerar.
 
+## Rumsmått – klart i v47
+"Räkna från rumsmått" under Yta: längd × bredd för upp till 20 rum, summan blir ytan. Sparas i `calc.rooms`. Halvifyllt rum ger ett fel i stället för att hoppas över.
+
 ## Idéer
 - Inköpslista
 - Baklängesräkning ("jag har X säckar")
-- Mata in rumsmått
 - Delbar länk
 - Fällbara "Ändra produkt"-val
 - Källinfo vid resultatet

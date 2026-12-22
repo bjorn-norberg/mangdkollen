@@ -1,4 +1,4 @@
-/* Mängdkollen v46 */
+/* Mängdkollen v47 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
@@ -143,6 +143,7 @@
     fogId: saved.fogId || null,      // vald fog- eller silikonprodukt från registret; null = den allmänna räknaren
     rho: saved.rho || null,          // egen densitet i den allmänna fogräknaren
     tKey: saved.tKey || 'std', thick: saved.thick || {},  // fix har tunna skikt och därför en egen tjocklek
+    rooms: Array.isArray(saved.rooms) ? saved.rooms : null,  // rumsmått [{ l, b }] när ytan räknas från rum, annars null
     tOwn: saved.tOwn || null };      // har man skrivit tjockleken själv? { std: true, fix: true }
   SAVED_INPUTS.forEach(function (k) { if (saved[k] != null) el[k].value = saved[k]; });
   var JOINT_HINT = el.jointHint.textContent;
@@ -343,6 +344,80 @@
     return D.usage.find(function (u) { return u.id === state.usageId; }) || null;
   }
 
+  // Rumsmått: ytan blir summan av längd × bredd. Ett halvifyllt rum ger ett fel i stället för att tyst hoppas över.
+  var roomBox = $('#roomBox'), roomList = $('#roomList'), roomToggle = $('#roomToggle'), roomAdd = $('#roomAdd');
+  var MAX_ROOMS = 20, areaBefore = '';
+  function toNum(s) { return num({ value: s }); }
+  function roomArea(r) { var a = toNum(r.l) * toNum(r.b); return toNum(r.l) > 0 && toNum(r.b) > 0 ? a : 0; }
+  function roomEmpty(r) { return !r.l.trim() && !r.b.trim(); }
+  function roomError() {
+    var n = state.rooms.findIndex(function (r) { return !roomEmpty(r) && !roomArea(r); });
+    if (n >= 0) return 'Fyll i både längd och bredd' + (state.rooms.length > 1 ? ' för rum ' + (n + 1) : '') + '.';
+    return state.rooms.every(roomEmpty) ? 'Ange rummets längd och bredd.' : null;
+  }
+  function renderRooms() {
+    var open = !!state.rooms;
+    roomBox.hidden = !open;
+    roomToggle.textContent = open ? 'Ange ytan direkt' : 'Räkna från rumsmått';
+    roomToggle.setAttribute('aria-expanded', String(open));
+    el.area.readOnly = open;
+    if (!open) { roomList.innerHTML = ''; return; }
+    roomList.innerHTML = state.rooms.map(function (r, i) {
+      var n = i + 1, field = function (k, name) {
+        return '<span class="input-unit"><input class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-room="' + i + '" data-k="' + k +
+          '" placeholder="' + name + '" aria-label="' + name + ' rum ' + n + ', meter" value="' + esc(r[k]) + '"><span>m</span></span>';
+      };
+      return '<div class="room" role="group" aria-label="Rum ' + n + '"><div class="room__head"><span>Rum ' + n + '</span><span class="room__sum"></span>' +
+        (state.rooms.length > 1 ? '<button type="button" class="linkbtn" data-room-del="' + i + '" aria-label="Ta bort rum ' + n + '">Ta bort</button>' : '') +
+        '</div><div class="room__dims">' + field('l', 'Längd') + '<span aria-hidden="true">×</span>' + field('b', 'Bredd') + '</div></div>';
+    }).join('');
+    roomAdd.hidden = state.rooms.length >= MAX_ROOMS;
+    syncRooms();
+  }
+  function syncRooms() {
+    if (!state.rooms) return;
+    var total = 0;
+    state.rooms.forEach(function (r, i) {
+      var a = roomArea(r), box = roomList.children[i];
+      total += a;
+      box.querySelector('.room__sum').textContent = a ? nf2.format(a) + ' m²' : '';
+      box.querySelectorAll('.input').forEach(function (inp) {
+        inp.setAttribute('aria-invalid', String(!roomEmpty(r) && !(toNum(r[inp.dataset.k]) > 0)));
+      });
+    });
+    el.area.value = total ? String(Math.round(total * 100) / 100).replace('.', ',') : '';
+  }
+  function roomField(i, k) { return roomList.querySelector('[data-room="' + i + '"][data-k="' + k + '"]'); }
+  roomToggle.addEventListener('click', function () {
+    if (state.rooms) {
+      state.rooms = null;
+      if (!el.area.value) el.area.value = areaBefore || '12';  // inget ifyllt: tillbaka till ytan man hade
+      renderRooms(); update();
+      return;
+    }
+    areaBefore = el.area.value;
+    state.rooms = [{ l: '', b: '' }];
+    renderRooms(); update();
+    roomField(0, 'l').focus();
+  });
+  roomAdd.addEventListener('click', function () {
+    state.rooms.push({ l: '', b: '' });
+    renderRooms(); update();
+    roomField(state.rooms.length - 1, 'l').focus();
+  });
+  roomList.addEventListener('input', function (e) {
+    state.rooms[+e.target.dataset.room][e.target.dataset.k] = e.target.value;
+    syncRooms(); update();
+  });
+  roomList.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-room-del]');
+    if (!b) return;
+    var i = +b.dataset.roomDel;
+    state.rooms.splice(i, 1);
+    renderRooms(); update();
+    (roomList.querySelectorAll('[data-room-del]')[Math.min(i, state.rooms.length - 1)] || roomAdd).focus();
+  });
+
   // Lutande yta
   function setSlope(open) {
     el.slopeBox.hidden = !open;
@@ -430,7 +505,7 @@
     el.productPick.dataset.hidden = String(isFogGroup);
     if (!isFog() && state.usageId) state.perGroup[state.group] = { brand: state.brand, usageId: state.usageId };
     var snapshot = { group: state.group, brand: state.brand, usageId: state.usageId, perGroup: state.perGroup,
-      fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick, tOwn: state.tOwn };
+      fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick, tOwn: state.tOwn, rooms: state.rooms };
     SAVED_INPUTS.forEach(function (k) { snapshot[k] = el[k].value; });
     store.set('calc', snapshot);
 
@@ -446,6 +521,7 @@
     el.jointBox.dataset.hidden = String(!(isJoint && u.enabled));
     el.sealBox.dataset.hidden = String(!(isSeal && u.enabled));
     document.querySelector('[data-for="area"]').dataset.hidden = String(isSeal);
+    roomBox.dataset.hidden = String(isSeal);
     document.querySelector('[data-for="pack"]').dataset.hidden = String(!u.enabled);
     var unit = isSeal ? 'ml' : 'kg';
     el.packUnit.textContent = unit;
@@ -465,10 +541,11 @@
     var err = null, better = null;
     var tl = num(el.tileL) * 10, tb = num(el.tileB) * 10, jw = num(el.jointW), jd = num(el.jointD);
     var sw = num(el.sealW), sd = num(el.sealD), sl = num(el.sealLen);
-    el.area.setAttribute('aria-invalid', String(!isSeal && !(A > 0)));
+    el.area.setAttribute('aria-invalid', String(!isSeal && !state.rooms && !(A > 0)));
     el.thickness.setAttribute('aria-invalid', String(needsT && !(T > 0)));
     el.jointW.setAttribute('aria-invalid', String(isJoint && u.joint && !(jw >= u.joint[0] && jw <= u.joint[1])));
-    if (!isSeal && !(A > 0)) err = 'Ange en yta större än noll.';
+    if (!isSeal && state.rooms && roomError()) err = roomError();
+    else if (!isSeal && !(A > 0)) err = 'Ange en yta större än noll.';
     else if (needsT && !(T > 0)) err = 'Ange en medeltjocklek större än noll.';
     else if (isJoint && !(tl > 0 && tb > 0 && jw > 0 && jd > 0)) err = 'Ange plattans mått, fogbredd och fogdjup.';
     else if (isJoint && u.joint && (jw < u.joint[0] || jw > u.joint[1])) {
@@ -584,7 +661,7 @@
       barSub.textContent = bags ? bags.textContent + ' · ' + (bagsTxt ? bagsTxt.textContent.split(', ')[0].split(' · ')[0] : '') : 'Visa detaljer';
     } else {
       barMain.textContent = note ? note.textContent : 'Resultat';
-      barSub.textContent = 'Visa detaljer';
+      barSub.textContent = note ? note.parentNode.querySelector('p').textContent : 'Visa detaljer';
     }
     // Visa raden när man arbetar i formuläret och resultatkortet inte syns
     var vh = window.innerHeight, f = el.calcForm.getBoundingClientRect(), r = el.result.getBoundingClientRect();
@@ -638,6 +715,11 @@
   }
 
   if (!GROUPS.includes(state.group)) state.group = GROUPS[0];
+  if (state.rooms) {
+    state.rooms = state.rooms.slice(0, MAX_ROOMS).map(function (r) { return { l: String(r && r.l || ''), b: String(r && r.b || '') }; });
+    if (!state.rooms.length) state.rooms = null;
+  }
+  renderRooms();
   renderChips(); renderBrands(); renderUsage(); update();
 
   /* =========================================================
@@ -824,7 +906,7 @@
   }
 
   // Välj en träff: rätt kategori, fabrikat och produkt, och markören i Yta (eller Foglängd för silikon)
-  function firstField() { return state.group === 'Silikon' ? el.sealLen : el.area; }
+  function firstField() { return state.group === 'Silikon' ? el.sealLen : state.rooms ? roomField(0, 'l') : el.area; }
   function scrollToArea() { firstField().scrollIntoView({ behavior: smooth(), block: 'center' }); }
   function pickProduct(it, deferScroll) {
     selectUsage(it.uid);

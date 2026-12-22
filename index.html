@@ -56,7 +56,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=47">
 </head>
 <body>
   <a class="skip" href="#kalkyl">Hoppa till kalkylatorn</a>
@@ -146,6 +146,7 @@
               <label class="field" data-for="area">
                 <span class="label">Yta</span>
                 <span class="input-unit"><input id="area" class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="12"><span>m²</span></span>
+                <button type="button" class="linkbtn" id="roomToggle" aria-expanded="false" aria-controls="roomBox">Räkna från rumsmått</button>
               </label>
               <label class="field" data-for="thickness">
                 <span class="label">Medeltjocklek</span>
@@ -196,6 +197,12 @@
                 <span class="input-unit"><input id="sealLen" class="input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="20"><span>m</span></span>
               </label>
               <p class="hint">Rektangulär fogprofil: bredd × djup × längd.</p>
+            </div>
+
+            <div class="rooms" id="roomBox" hidden>
+              <div class="rooms__list" id="roomList"></div>
+              <button type="button" class="btn2" id="roomAdd">+ Lägg till rum</button>
+              <p class="hint">Skriv måtten i meter, t.ex. 4,2. För väggar: längd × höjd.</p>
             </div>
 
             <div class="slope" id="slopeBox" hidden>
@@ -350,7 +357,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=46"></script>
-  <script src="app.js?v=46"></script>
+  <script src="data.js?v=47"></script>
+  <script src="app.js?v=47"></script>
 </body>
 </html>

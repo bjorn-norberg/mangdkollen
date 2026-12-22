@@ -1,4 +1,4 @@
-/* Mängdkollen v46 */
+/* Mängdkollen v47 */
 /* =========================================================
    Mängdkollen – tema
    Mörkt:  antracit med byggul accent. Är standard och följer inte enhetens inställning.
@@ -229,6 +229,14 @@ textarea.input { resize: vertical; min-height: 90px; }
 .calc { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .calc__form { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .slope { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px; border: 1.5px dashed var(--line); border-radius: var(--radius-sm); }
+/* Rumsmått: längd × bredd per rum, summan blir ytan */
+.rooms { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border: 1.5px dashed var(--line); border-radius: var(--radius-sm); }
+.rooms__list { display: grid; gap: 12px; width: 100%; }
+.room__head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: .85rem; font-weight: 700; }
+.room__sum { color: var(--muted); font-variant-numeric: tabular-nums; }
+.room__head .linkbtn { margin-left: auto; padding-right: 0; }
+.room__dims { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.room__dims .input-unit .input { padding-right: 34px; }
 .slope .input[readonly], .grid-2 .input[readonly] { color: var(--muted); border-style: dashed; }
 .fogpick { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: .92rem; }
 .fogpick .linkbtn { align-self: center; }
