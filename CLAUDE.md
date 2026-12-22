@@ -14,13 +14,13 @@ Statisk PWA som räknar ut hur mycket avjämningsmassa, fix, bruk, fog, silikon,
 - Rör inte mappen/repot `Junestaden` (annan session).
 
 ## Filer
-- `index.html`, `styles.css`, `app.js` (IIFE), `manifest.webmanifest`, `sw.js` (network-first)
+- `index.html`, `styles.css`, `app.js` (IIFE), `manifest.webmanifest`, `sw.js` (sidan: nätet först i högst 2,5 s; filer: sparad kopia per version. På `localhost` alltid nätet)
 - `data.js` = `window.ATGANG_DATA`, genereras av `tools/build_data.py` + `tools/produkter_extra.py`
 - Gitignorerat: `tools/`, `xlsx/`, `VERIFIERING.md`, `.claude/`, `INSTRUKTIONER.md` (konto-/domäninfo)
 - Lokal förhandsvisning: `.claude/launch.json` → "mangdkollen" (`python -m http.server 8777`). Testa med mobil-preset.
 
 ## Publicering (bara när användaren säger "publicera")
-1. Höj `const VERSION = 'atgang-vNN'` i `sw.js` och `?v=NN` på styles.css/data.js/app.js i `index.html`.
+1. Höj `const VERSION = 'atgang-vNN'` i `sw.js` och `?v=NN` på styles.css/data.js/app.js i `index.html`. Numren måste vara lika, annars fungerar inte offlineläget.
 2. Committa bara berörda filer, `git push origin main`.
 3. Verifiera live: sw.js-versionen och `?v=NN`.
 
