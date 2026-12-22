@@ -211,13 +211,15 @@ textarea.input { resize: vertical; min-height: 90px; }
 .calc { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .calc__form { padding: 22px; display: flex; flex-direction: column; gap: 18px; }
 .slope { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 14px; border: 1.5px dashed var(--line); border-radius: var(--radius-sm); }
+.slope .input[readonly], .grid-2 .input[readonly] { color: var(--muted); border-style: dashed; }
+.fogpick { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: .92rem; }
+.fogpick .linkbtn { align-self: center; }
 [data-hidden="true"], [hidden] { display: none !important; }
 
 .product-info { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: .85rem; color: var(--muted); min-height: 26px; }
 .tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: .78rem; white-space: nowrap; }
 .tag--ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
 .tag--warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
-.tag--fixed { color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
 
 .result { padding: 22px; position: sticky; top: 80px; overflow: hidden; }
 .result::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: repeating-linear-gradient(-45deg, var(--stripe-b) 0 10px, var(--stripe-a) 10px 20px); }
@@ -336,7 +338,7 @@ textarea.input { resize: vertical; min-height: 90px; }
 /* ---------- Responsivt ---------- */
 @media (max-width: 920px) {
   .calc { grid-template-columns: minmax(0, 1fr); }
-  .result { position: static; }
+  .result { position: relative; top: auto; } /* relative: den randiga kanten ska följa kortet */
   .tools { grid-template-columns: 1fr 1fr; }
   .contact { grid-template-columns: 1fr; }
 }

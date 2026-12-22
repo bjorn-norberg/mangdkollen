@@ -34,6 +34,19 @@
     return b != null && b !== a ? fmt.format(a) + '–' + fmt.format(b) : fmt.format(a);
   }
 
+  // Mängder med lagom många decimaler: 0,21 · 1,3 · 176,4. Intervall från 10 och uppåt visas i heltal.
+  function amount(a, b) {
+    var hi = b == null ? a : b;
+    var f = hi < 1 ? nf2 : hi < 10 || b == null || b === a ? nf1 : nf0;
+    var s1 = f.format(a), s2 = f.format(hi);
+    return s1 === s2 ? s2 : s1 + '–' + s2;
+  }
+  // Liter: heltal från 10 och uppåt, annars en decimal
+  function liter(a, b) {
+    var hi = b == null ? a : b, f = hi < 10 ? nf1 : nf0, s1 = f.format(a), s2 = f.format(hi);
+    return s1 === s2 ? s2 : s1 + '–' + s2;
+  }
+
   /* =========================================================
      Tema
      ========================================================= */
@@ -112,16 +125,19 @@
     slopeToggle: $('#slopeToggle'), slopeBox: $('#slopeBox'), slopeMin: $('#slopeMin'), slopeMax: $('#slopeMax'),
     jointBox: $('#jointBox'), tileL: $('#tileL'), tileB: $('#tileB'), jointW: $('#jointW'), jointD: $('#jointD'),
     sealBox: $('#sealBox'), sealW: $('#sealW'), sealD: $('#sealD'), sealLen: $('#sealLen'), packUnit: $('#packUnit'),
-    jointRho: $('#jointRho'), jointHint: $('#jointHint'), productPick: $('#productPick'),
+    jointRho: $('#jointRho'), fogPick: $('#fogPick'), fogPickName: $('#fogPickName'), jointHint: $('#jointHint'), productPick: $('#productPick'),
     trowel: $('#trowelSelect'), trowelField: document.querySelector('[data-for="trowel"]'),
     result: $('#result'), calcForm: $('#calcForm')
   };
-  var SAVED_INPUTS = ['area', 'thickness', 'waste', 'tileL', 'tileB', 'jointW', 'jointD', 'jointRho', 'sealW', 'sealD', 'sealLen'];
+  var SAVED_INPUTS = ['area', 'thickness', 'waste', 'tileL', 'tileB', 'jointW', 'jointD', 'sealW', 'sealD', 'sealLen'];
   var saved = store.get('calc') || {};
   var state = { group: saved.group || GROUPS[0], brand: saved.brand || null, usageId: saved.usageId || null, packTouched: false,
-    perGroup: saved.perGroup || {} };  // senaste val per kategori: { grupp: { brand, usageId } }
+    perGroup: saved.perGroup || {},  // senaste val per kategori: { grupp: { brand, usageId } }
+    fogId: saved.fogId || null,      // vald fog- eller silikonprodukt från registret; null = den allmänna räknaren
+    rho: saved.rho || null,          // egen densitet i den allmänna fogräknaren
+    tKey: saved.tKey || 'std', thick: saved.thick || {} };  // fix har tunna skikt och därför en egen tjocklek
   SAVED_INPUTS.forEach(function (k) { if (saved[k] != null) el[k].value = saved[k]; });
-  if (num(el.jointRho) !== FOG_DEFAULT_RHO) el.jointHint.textContent = 'Sparad densitet från förra besöket. Snittvärdet för cementbaserade fogbruk är ' + nf2.format(FOG_DEFAULT_RHO) + ' kg/l.';
+  var JOINT_HINT = el.jointHint.textContent;
 
   function rowsIn(group) { return D.usage.filter(function (u) { return group === 'Alla' || u.group === group; }); }
 
@@ -143,15 +159,31 @@
     var b = e.target.closest('.chip');
     if (!b) return;
     state.group = b.dataset.g;
+    state.fogId = null;
     var mem = state.perGroup[state.group] || {};
     state.brand = mem.brand || null;
     state.usageId = mem.usageId || null;
     renderChips(); renderBrands(); renderUsage(); update();
   });
   el.jointRho.addEventListener('input', function () {
-    el.jointHint.textContent = 'Egen densitet. Snittvärdet för cementbaserade fogbruk är ' + nf2.format(FOG_DEFAULT_RHO) + ' kg/l.';
-    update();
+    state.rho = el.jointRho.value;
+    syncFog(); update();
   });
+  // Fog och silikon: visa vald produkt och lås densiteten till tillverkarens värde.
+  // Den egna densiteten i den allmänna räknaren påverkas inte.
+  function syncFog() {
+    var p = isFog() ? fogProduct() : null, joint = p && p.model === 'JOINT';
+    el.fogPick.dataset.hidden = String(!p);
+    if (p) el.fogPickName.textContent = fullName(p);
+    el.jointRho.readOnly = !!joint;
+    var text = joint ? nf2.format(p.min) : state.rho != null ? state.rho : nf2.format(FOG_DEFAULT_RHO);
+    if (el.jointRho.value !== text) el.jointRho.value = text;
+    el.jointHint.textContent = joint ? 'Densitet enligt tillverkarens kalkylator' +
+        (p.joint ? ', för fogbredd ' + nf1.format(p.joint[0]) + '–' + nf1.format(p.joint[1]) + ' mm' : '') + '. Fogdjup är normalt plattans tjocklek.' :
+      num(el.jointRho) === FOG_DEFAULT_RHO ? JOINT_HINT :
+      'Egen densitet. Snittvärdet för cementbaserade fogbruk är ' + nf2.format(FOG_DEFAULT_RHO) + ' kg/l.';
+  }
+  $('#fogGeneric').addEventListener('click', function () { state.fogId = null; renderUsage(); update(); });
 
   function renderBrands() {
     if (isFog()) return;
@@ -191,7 +223,7 @@
   var entries = [];
   function entryOf(id) { return entries.find(function (e) { return e.members.some(function (u) { return u.id === id; }); }); }
   function renderUsage() {
-    if (isFog()) { el.trowelField.dataset.hidden = 'true'; renderPacks(current()); return; }
+    if (isFog()) { el.trowelField.dataset.hidden = 'true'; syncFog(); renderPacks(current()); return; }
     var rows = rowsIn(state.group).filter(function (u) { return u.brand === state.brand; });
     var byKey = {};
     entries = [];
@@ -273,8 +305,13 @@
   function fullName(u) {
     return u.product.toLowerCase().indexOf(u.brand.toLowerCase()) === 0 ? u.product : u.brand + ' ' + u.product;
   }
+  function fogProduct() {
+    var model = GENERIC[FOG_MODE[state.group]].model;
+    return D.usage.find(function (u) { return u.id === state.fogId && u.model === model && u.enabled; }) || null;
+  }
   function current() {
     if (isFog()) {
+      if (fogProduct()) return fogProduct();
       var g = GENERIC[FOG_MODE[state.group]];
       if (FOG_MODE[state.group] === 'joint') g.min = num(el.jointRho) > 0 ? num(el.jointRho) : FOG_DEFAULT_RHO;
       return g;
@@ -283,12 +320,24 @@
   }
 
   // Lutande yta
-  el.slopeToggle.addEventListener('click', function () {
-    el.slopeBox.hidden = !el.slopeBox.hidden;
+  function setSlope(open) {
+    el.slopeBox.hidden = !open;
     el.slopeToggle.textContent = el.slopeBox.hidden ? 'Lutande yta? Räkna medeltjocklek' : 'Ange medeltjocklek direkt';
-    el.thickness.readOnly = !el.slopeBox.hidden;
-    syncSlope(); update();
-  });
+    el.thickness.readOnly = open;
+    syncSlope();
+  }
+  el.slopeToggle.addEventListener('click', function () { setSlope(el.slopeBox.hidden); update(); });
+  // Fix läggs i 3–5 mm, avjämning ofta i 10 mm eller mer. Tjockleken får därför inte följa med mellan dem.
+  var THICK_DEFAULT = { std: '10', fix: '4' };
+  function syncThickness(u) {
+    var key = u.group === 'Fix' ? 'fix' : 'std';
+    el.slopeToggle.hidden = key === 'fix';
+    if (key === state.tKey) return;
+    state.thick[state.tKey] = el.thickness.value;
+    if (!el.slopeBox.hidden) setSlope(false);
+    el.thickness.value = state.thick[key] || THICK_DEFAULT[key];
+    state.tKey = key;
+  }
   function syncSlope() {
     if (el.slopeBox.hidden) return;
     var a = num(el.slopeMin), b = num(el.slopeMax);
@@ -301,7 +350,7 @@
   function infoTags(u) {
     var t = [];
     t.push('<span class="tag">' + esc(MODEL_TEXT[u.model]) + '</span>');
-    if (u.min != null) t.push('<span class="tag">' + range(nf4, u.min, u.max) + ' ' + esc(u.unit) + '</span>');
+    if (u.min != null && u.model !== 'SEALANT') t.push('<span class="tag">' + range(nf4, u.min, u.max) + ' ' + esc(u.unit) + '</span>');
     if (u.joint) t.push('<span class="tag">Fogbredd ' + nf1.format(u.joint[0]) + '–' + nf1.format(u.joint[1]) + ' mm</span>');
     if (u.layerMin != null || u.layerMax != null) {
       t.push('<span class="tag">Skikt ' + (u.layerMin == null ? 'max ' + nf1.format(u.layerMax) : u.layerMax == null ? 'från ' + nf1.format(u.layerMin) :
@@ -309,7 +358,6 @@
     }
     var ok = /verifierat/i.test(u.status || '');
     t.push('<span class="tag ' + (ok ? 'tag--ok' : 'tag--warn') + '">' + esc(u.status || 'Status saknas') + '</span>');
-    if (u.corrected) t.push('<span class="tag tag--fixed" title="Värdet korrigerat efter kontroll ' + esc(D.checked) + '">Korrigerad ' + esc(D.checked) + '</span>');
     return t.join('');
   }
 
@@ -330,9 +378,12 @@
     el.wasteOut.textContent = el.waste.value + ' %';
     var u = current();
     var isFogGroup = isFog();
+    var needsT = !!u && (u.model === 'AREA_THICKNESS' || u.model === 'VOLUME_YIELD');
+    if (needsT) syncThickness(u);
     el.productPick.dataset.hidden = String(isFogGroup);
     if (!isFog() && state.usageId) state.perGroup[state.group] = { brand: state.brand, usageId: state.usageId };
-    var snapshot = { group: state.group, brand: state.brand, usageId: state.usageId, perGroup: state.perGroup };
+    var snapshot = { group: state.group, brand: state.brand, usageId: state.usageId, perGroup: state.perGroup,
+      fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick };
     SAVED_INPUTS.forEach(function (k) { snapshot[k] = el[k].value; });
     store.set('calc', snapshot);
 
@@ -342,7 +393,6 @@
       return;
     }
     el.info.innerHTML = infoTags(u);
-    var needsT = u.model === 'AREA_THICKNESS' || u.model === 'VOLUME_YIELD';
     document.querySelector('[data-for="thickness"]').dataset.hidden = String(!needsT);
     el.slopeBox.dataset.hidden = String(!needsT);
     var isJoint = u.model === 'JOINT', isSeal = u.model === 'SEALANT';
@@ -353,7 +403,7 @@
     var unit = isSeal ? 'ml' : 'kg';
     el.packUnit.textContent = unit;
 
-    var head = '<p class="result__title">Resultat</p><p class="result__product">' + esc(isFogGroup ? u.product : fullName(u)) + '</p>';
+    var head = '<p class="result__title">Resultat</p><p class="result__product">' + esc(u.brand === 'Generell' ? u.product : fullName(u)) + '</p>';
 
     if (!u.enabled) {
       el.result.innerHTML = head +
@@ -395,7 +445,7 @@
       // utbytet (l/säck) skalas med förpackningens vikt; intervall ger antal säckar min–max
       var yMin = u.min / u.packKg * P, yMax = (u.max != null ? u.max : u.min) / u.packKg * P;
       var bagsMin = Math.ceil(liters / yMax - 1e-9), bagsMax = Math.ceil(liters / yMin - 1e-9);
-      html += '<div class="big"><span class="big__num">' + nf0.format(liters) + '</span><span class="big__unit">liter färdig massa</span></div>' +
+      html += '<div class="big"><span class="big__num">' + liter(liters) + '</span><span class="big__unit">liter färdig massa</span></div>' +
         '<div class="bags">' + bagIcon + '<div><div class="bags__num">' + (bagsMin === bagsMax ? nf0.format(bagsMax) : nf0.format(bagsMin) + '–' + nf0.format(bagsMax)) +
         ' st</div><div class="bags__txt">' + esc(pk.label) + ' · ca ' + range(nf1, yMin, yMax !== yMin ? yMax : null) + ' l per st</div></div></div>' +
         '<dl class="kv"><dt>Volym utan spill</dt><dd>' + nf1.format(A * T) + ' l (' + nf2.format(A * T / 1000) + ' m³)</dd>' +
@@ -403,8 +453,7 @@
         '<dt>Torrvikt</dt><dd>' + nf0.format(bagsMax * P) + ' kg</dd>';
       if (u.waterMin != null) {
         var wPer = P / u.packKg;
-        html += '<dt>Blandningsvatten</dt><dd class="hl">ca ' + nf0.format(bagsMin * u.waterMin * wPer) +
-          (bagsMax * (u.waterMax || u.waterMin) !== bagsMin * u.waterMin ? '–' + nf0.format(bagsMax * (u.waterMax || u.waterMin) * wPer) : '') + ' l</dd>' +
+        html += '<dt>Blandningsvatten</dt><dd class="hl">ca ' + liter(bagsMin * u.waterMin * wPer, bagsMax * (u.waterMax || u.waterMin) * wPer) + ' l</dd>' +
           '<dt>Vatten per säck</dt><dd>' + range(nf1, u.waterMin, u.waterMax) + ' l / ' + nf0.format(u.packKg) + ' kg</dd>';
       }
       html += '<dt>Spill</dt><dd>' + nf0.format(W * 100) + ' %</dd></dl>';
@@ -414,9 +463,8 @@
       var base = u.model === 'AREA_THICKNESS' ? A * T : isJoint ? A * jointLpm2 : isSeal ? sw * sd * sl : A;
       var kgMin = base * u.min * (1 + W);
       var kgMax = base * (u.max != null ? u.max : u.min) * (1 + W);
-      var hasRange = Math.abs(kgMax - kgMin) > 0.05;
-      var fmtBig = isSeal ? nf0 : nf1;
-      html += '<div class="big"><span class="big__num">' + (hasRange ? nf0.format(kgMin) + '–' + nf0.format(kgMax) : fmtBig.format(kgMin)) + '</span><span class="big__unit">' + unit + ' inkl. spill</span></div>';
+      var fmtKg = function (a, b) { return isSeal ? nf0.format(a) : amount(a, b); };
+      html += '<div class="big"><span class="big__num">' + fmtKg(kgMin, kgMax) + '</span><span class="big__unit">' + unit + ' inkl. spill</span></div>';
       if (P > 0) {
         var bMin = Math.ceil(kgMin / P - 1e-9), bMax = Math.ceil(kgMax / P - 1e-9);
         html += '<div class="bags">' + bagIcon + '<div><div class="bags__num">' + (bMin === bMax ? nf0.format(bMin) : nf0.format(bMin) + '–' + nf0.format(bMax)) +
@@ -427,19 +475,21 @@
       }
       (u.extras || []).forEach(function (x) {
         var xkg = base * x.factor * (1 + W);
-        html += '<div class="bags bags--extra">' + bagIcon + '<div><div class="bags__num">+ ' + nf0.format(Math.ceil(xkg / x.packKg - 1e-9)) + ' st</div><div class="bags__txt">' +
-          esc(x.name) + ' · ' + nf1.format(xkg) + ' kg, ' + nf0.format(x.packKg) + ' kg säck</div></div></div>';
+        // Sand till slipsats säljs löst eller i olika säckar: då visas bara vikten
+        html += '<div class="bags bags--extra">' + bagIcon + '<div><div class="bags__num">+ ' +
+          (x.packKg ? nf0.format(Math.ceil(xkg / x.packKg - 1e-9)) + ' st' : amount(xkg) + ' kg') + '</div><div class="bags__txt">' +
+          esc(x.name) + (x.packKg ? ' · ' + amount(xkg) + ' kg, ' + nf0.format(x.packKg) + ' kg säck' : ' tillkommer') + '</div></div></div>';
       });
       html += '<dl class="kv">';
       if (!isSeal) html += '<dt>Faktor</dt><dd>' + range(nf4, u.min, u.max) + ' ' + esc(u.unit) + '</dd>';
       if (isJoint) html += '<dt>Fogvolym</dt><dd>' + nf2.format(jointLpm2) + ' l/m² · ' + nf1.format(base) + ' l</dd>' +
         '<dt>Per m² fogad yta</dt><dd>' + nf2.format(jointLpm2 * u.min) + ' kg/m²</dd>';
       if (isSeal) html += '<dt>Per meter fog</dt><dd>' + nf0.format(sw * sd) + ' ml/m</dd>';
-      html += '<dt>Utan spill</dt><dd>' + (hasRange ? nf1.format(kgMin / (1 + W)) + '–' + nf1.format(kgMax / (1 + W)) : fmtBig.format(kgMin / (1 + W))) + ' ' + unit + '</dd>';
-      if (u.model === 'AREA_THICKNESS') html += '<dt>Färdig volym (geometri)</dt><dd>' + nf0.format(A * T * (1 + W)) + ' l</dd>';
+      html += '<dt>Utan spill</dt><dd>' + fmtKg(kgMin / (1 + W), kgMax / (1 + W)) + ' ' + unit + '</dd>';
+      if (u.model === 'AREA_THICKNESS') html += '<dt>Färdig volym (geometri)</dt><dd>' + liter(A * T * (1 + W)) + ' l</dd>';
       if (u.waterMin != null && u.packKg) {
         var wMin = kgMin / u.packKg * u.waterMin, wMax = kgMax / u.packKg * (u.waterMax != null ? u.waterMax : u.waterMin);
-        html += '<dt>Blandningsvatten</dt><dd class="hl">ca ' + (Math.round(wMin) === Math.round(wMax) ? nf0.format(wMin) : nf0.format(wMin) + '–' + nf0.format(wMax)) + ' l</dd>';
+        html += '<dt>Blandningsvatten</dt><dd class="hl">ca ' + liter(wMin, wMax) + ' l</dd>';
         html += '<dt>Vatten per säck</dt><dd>' + range(nf1, u.waterMin, u.waterMax) + ' l / ' + nf0.format(u.packKg) + ' kg</dd>';
       }
       html += '<dt>Spill</dt><dd>' + nf0.format(W * 100) + ' %</dd></dl>';
@@ -462,7 +512,7 @@
     var note = el.result.querySelector('.note--warn strong, .note--block strong');
     if (big) {
       barMain.textContent = big.textContent + ' ' + (unit ? unit.textContent.replace(' inkl. spill', '') : '');
-      barSub.textContent = bags ? bags.textContent + ' · ' + (bagsTxt ? bagsTxt.textContent.split(',')[0].split(' · ')[0] : '') : 'Visa detaljer';
+      barSub.textContent = bags ? bags.textContent + ' · ' + (bagsTxt ? bagsTxt.textContent.split(', ')[0].split(' · ')[0] : '') : 'Visa detaljer';
     } else {
       barMain.textContent = note ? note.textContent : 'Resultat';
       barSub.textContent = 'Visa detaljer';
@@ -501,16 +551,14 @@
   syncNav();
 
   function selectUsage(id) {
-    var u = D.usage.find(function (x) { return x.id === id; });
+    var generic = GENERIC.joint.id === id ? GENERIC.joint : GENERIC.seal.id === id ? GENERIC.seal : null;
+    var u = generic || D.usage.find(function (x) { return x.id === id; });
     if (!u) return;
     if (u.model === 'JOINT' || u.model === 'SEALANT') {
       state.group = u.model === 'JOINT' ? 'Fog' : 'Silikon';
-      if (u.model === 'JOINT') {
-        el.jointRho.value = String(u.min).replace('.', ',');
-        el.jointHint.textContent = 'Densitet för ' + fullName(u) + ' enligt tillverkarens kalkylator' +
-          (u.joint ? ' (fogbredd ' + nf1.format(u.joint[0]) + '–' + nf1.format(u.joint[1]) + ' mm)' : '') + '.';
-      }
+      state.fogId = generic ? null : u.id;
       renderChips(); renderUsage(); update();
+      rememberRecent();
       document.getElementById('kalkyl').scrollIntoView({ behavior: 'smooth' });
       return;
     }
@@ -642,20 +690,27 @@
   function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   var searchItems = [], searchByPid = {};
   enabledUsage.forEach(function (u) {
-    if (searchByPid[u.productId] || GROUPS.indexOf(u.group) < 0) return;
+    if (searchByPid[u.productId]) return;
     var p = productById[u.productId];
-    var it = { pid: u.productId, uid: firstEnabled[u.productId], name: p ? p.name : u.product, brand: u.brand, group: u.group };
-    it.hay = norm(it.brand + ' ' + it.name + ' ' + it.group);
-    searchByPid[u.productId] = it;
-    searchItems.push(it);
+    var group = u.model === 'JOINT' ? 'Fog' : u.model === 'SEALANT' ? 'Silikon' : u.group;
+    if (GROUPS.indexOf(group) < 0) return;
+    addSearchItem({ pid: u.productId, uid: firstEnabled[u.productId], name: p ? p.name : u.product, brand: u.brand, group: group });
   });
+  // De allmänna räknarna för fog och silikon, med vanliga ord för samma sak
+  addSearchItem({ pid: GENERIC.joint.id, uid: GENERIC.joint.id, name: GENERIC.joint.product, brand: 'Allmän räknare', group: 'Fog', first: true }, 'fogbruk fogmassa kakelfog klinkerfog');
+  addSearchItem({ pid: GENERIC.seal.id, uid: GENERIC.seal.id, name: GENERIC.seal.product, brand: 'Allmän räknare', group: 'Silikon', first: true }, 'fogmassa sanitetssilikon våtrumssilikon');
+  function addSearchItem(it, extra) {
+    it.hay = norm(it.brand + ' ' + it.name + ' ' + it.group + ' ' + (extra || ''));
+    searchByPid[it.pid] = it;
+    searchItems.push(it);
+  }
   function queryWords(q) { return norm(q).split(/\s+/).filter(Boolean); }
   function findProducts(q, max) {
     var words = queryWords(q);
     if (!words.length) return [];
     var rank = function (it) {
       var n = norm(it.name);
-      return n.indexOf(words[0]) === 0 ? 0 : norm(it.brand).indexOf(words[0]) === 0 ? 1 : 2;
+      return it.first ? -1 : n.indexOf(words[0]) === 0 ? 0 : norm(it.brand).indexOf(words[0]) === 0 ? 1 : 2;
     };
     return searchItems.filter(function (it) {
       return words.every(function (w) { return it.hay.indexOf(w) >= 0; });
@@ -685,25 +740,26 @@
 
   // Senast räknade produkter (sparas bara i den här webbläsaren)
   function rememberRecent() {
-    var u = D.usage.find(function (x) { return x.id === state.usageId; });
-    if (!u || isFog() || !searchByPid[u.productId]) return;
-    var r = (store.get('recent') || []).filter(function (id) { return id !== u.productId; });
-    r.unshift(u.productId);
+    var u = current(), pid = u && (u.productId || u.id);
+    if (!u || !searchByPid[pid]) return;
+    var r = (store.get('recent') || []).filter(function (id) { return id !== pid; });
+    r.unshift(pid);
     store.set('recent', r.slice(0, 4));
   }
   function recentItems() {
     return (store.get('recent') || []).map(function (id) { return searchByPid[id]; }).filter(Boolean);
   }
 
-  // Välj en träff: rätt kategori, fabrikat och produkt, och markören i Yta
-  function scrollToArea() { el.area.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  // Välj en träff: rätt kategori, fabrikat och produkt, och markören i Yta (eller Foglängd för silikon)
+  function firstField() { return state.group === 'Silikon' ? el.sealLen : el.area; }
+  function scrollToArea() { firstField().scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   function pickProduct(it, deferScroll) {
     selectUsage(it.uid);
     rememberRecent();
     if (!deferScroll) scrollToArea();
     // fokus direkt i samma tryck, annars öppnar inte iPhone tangentbordet
-    el.area.focus({ preventScroll: true });
-    el.area.select();
+    firstField().focus({ preventScroll: true });
+    firstField().select();
   }
   function wishQuery(q) { wishProduct({ brand: '', name: q }); }
 

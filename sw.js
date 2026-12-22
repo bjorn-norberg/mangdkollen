@@ -1,5 +1,5 @@
 /* Service worker – offlinestöd för Mängdkollen */
-const VERSION = 'atgang-v39';
+const VERSION = 'atgang-v40';
 const SHELL = [
   './',
   'index.html',
