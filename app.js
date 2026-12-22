@@ -1,3 +1,4 @@
+/* Mängdkollen v43 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
@@ -29,6 +30,12 @@
   function num(el) {
     var v = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.'));
     return isFinite(v) ? v : NaN;
+  }
+  // Mjuk skrollning, utom för den som valt mindre rörelse i sin enhet
+  function smooth() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
+  // Medan en helskärmsvy är öppen går resten av sidan inte att nå med tangentbord eller skärmläsare
+  function modal(box, open) {
+    Array.prototype.forEach.call(document.body.children, function (n) { if (n !== box && n.tagName !== 'SCRIPT') n.inert = open; });
   }
   function range(fmt, a, b) {
     return b != null && b !== a ? fmt.format(a) + '–' + fmt.format(b) : fmt.format(a);
@@ -142,12 +149,18 @@
   function rowsIn(group) { return D.usage.filter(function (u) { return group === 'Alla' || u.group === group; }); }
 
   function renderChips() {
-    el.chips.innerHTML = GROUPS.map(function (g) {
+    if (el.chips.children.length) {
+      // knapparna finns redan: uppdatera bara vilken som är vald, så att fokus stannar kvar
+      chipList().forEach(function (b) {
+        var on = b.dataset.g === state.group;
+        b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+      });
+    } else el.chips.innerHTML = GROUPS.map(function (g) {
       // antal valbara produkter (fix med flera tandningar räknas en gång)
       var keys = {};
       rowsIn(g).forEach(function (u) { if (u.enabled) keys[u.model === 'AREA_TROWEL' ? u.productId : u.id] = 1; });
       var n = Object.keys(keys).length;
-      return '<button type="button" class="chip" role="radio" aria-checked="' + (g === state.group) + '" data-g="' + esc(g) + '">' +
+      return '<button type="button" class="chip" role="radio" aria-checked="' + (g === state.group) + '" tabindex="' + (g === state.group ? 0 : -1) + '" data-g="' + esc(g) + '">' +
         esc(g) + (isFog(g) ? '' : '<small>' + n + '</small>') + '</button>';
     }).join('');
     var sel = el.chips.querySelector('[aria-checked="true"]');
@@ -155,6 +168,16 @@
       el.chips.scrollLeft = sel.offsetLeft - el.chips.offsetLeft - (el.chips.clientWidth - sel.offsetWidth) / 2;
     }
   }
+  function chipList() { return Array.prototype.slice.call(el.chips.querySelectorAll('.chip')); }
+  // Som vanliga alternativknappar: Tabb till gruppen, piltangenter mellan valen
+  el.chips.addEventListener('keydown', function (e) {
+    var list = chipList(), i = list.indexOf(e.target.closest('.chip')), last = list.length - 1;
+    var to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: last }[e.key];
+    if (i < 0 || to == null) return;
+    e.preventDefault();
+    var b = list[to < 0 ? last : to > last ? 0 : to];
+    b.click(); b.focus({ preventScroll: true });
+  });
   el.chips.addEventListener('click', function (e) {
     var b = e.target.closest('.chip');
     if (!b) return;
@@ -504,6 +527,26 @@
   function update() {
     renderResult();
     syncBar();
+    announce();
+  }
+  // Skärmläsare: läs bara upp själva svaret, och först när man har slutat skriva. Inget läses upp när sidan öppnas.
+  var srResult = $('#srResult'), srTimer = 0, srLast = null;
+  function resultText() {
+    var t = function (s) { var n = el.result.querySelector(s); return n ? n.textContent.trim() : ''; };
+    if (!t('.big__num')) return t('.note--warn p, .note--block p') || t('.empty');
+    var parts = [t('.result__product') + ': ' + t('.big__num') + ' ' + t('.big__unit')];
+    el.result.querySelectorAll('.bags').forEach(function (b) {
+      parts.push(b.querySelector('.bags__num').textContent + ' ' + b.querySelector('.bags__txt').textContent);
+    });
+    return parts.join('. ');
+  }
+  function announce() {
+    clearTimeout(srTimer);
+    if (srLast === null) { srLast = resultText(); return; }
+    srTimer = setTimeout(function () {
+      var text = resultText();
+      if (text !== srLast) srResult.textContent = srLast = text;
+    }, 900);
   }
 
   // ---- Fast resultatrad på mobil: visar svaret medan man fyller i fälten ----
@@ -528,7 +571,7 @@
     bar.classList.toggle('is-visible', show);
     document.body.classList.toggle('has-resultbar', show);
   }
-  bar.addEventListener('click', function () { el.result.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  bar.addEventListener('click', function () { el.result.scrollIntoView({ behavior: smooth(), block: 'start' }); });
   window.addEventListener('scroll', syncBar, { passive: true });
   window.addEventListener('resize', syncBar);
   (mqMobile.addEventListener ? mqMobile.addEventListener.bind(mqMobile, 'change') : mqMobile.addListener.bind(mqMobile))(syncBar);
@@ -562,13 +605,13 @@
       state.fogId = generic ? null : u.id;
       renderChips(); renderUsage(); update();
       rememberRecent();
-      document.getElementById('kalkyl').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('kalkyl').scrollIntoView({ behavior: smooth() });
       return;
     }
     state.group = u.group; state.brand = u.brand; state.usageId = u.id;
     renderChips(); renderBrands(); renderUsage(); update();
     rememberRecent();
-    document.getElementById('kalkyl').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('kalkyl').scrollIntoView({ behavior: smooth() });
   }
 
   if (!GROUPS.includes(state.group)) state.group = GROUPS[0];
@@ -685,7 +728,7 @@
     if (!f.elements.meddelande.value.trim()) f.elements.meddelande.value = 'Jag skulle vilja kunna räkna åtgång för den här produkten.';
     var msgEl = $('#formMsg');
     msgEl.className = 'form-msg ok'; msgEl.textContent = 'Produkten är ifylld. Skriv ditt namn och din e-post och skicka.';
-    $('#kontakt').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#kontakt').scrollIntoView({ behavior: smooth(), block: 'start' });
     setTimeout(function () { f.elements.namn.focus({ preventScroll: true }); }, 450);
   }
   renderReg();
@@ -759,7 +802,7 @@
 
   // Välj en träff: rätt kategori, fabrikat och produkt, och markören i Yta (eller Foglängd för silikon)
   function firstField() { return state.group === 'Silikon' ? el.sealLen : el.area; }
-  function scrollToArea() { firstField().scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  function scrollToArea() { firstField().scrollIntoView({ behavior: smooth(), block: 'center' }); }
   function pickProduct(it, deferScroll) {
     selectUsage(it.uid);
     rememberRecent();
@@ -828,7 +871,7 @@
 
   // ---- Mobilen: egen sökvy över hela skärmen ----
   var GO = '<svg class="msearch__go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  var msPushed = false, afterClose = null;
+  var msPushed = false, afterClose = null, msReturn = null;
   function msRow(it, q) {
     return '<li><button type="button" class="msearch__row" data-pid="' + esc(it.pid) + '">' +
       '<span class="msearch__ico" aria-hidden="true">' + esc(it.brand.replace(/[^A-Za-zÅÄÖåäö]/g, '').slice(0, 2).toUpperCase()) + '</span>' +
@@ -851,7 +894,9 @@
   }
   function openMs() {
     if (!ms.hidden) return;
+    msReturn = document.activeElement;
     ms.hidden = false;
+    modal(ms, true);
     document.documentElement.classList.add('msearch-open');
     msIn.value = '';
     renderMs();
@@ -865,7 +910,10 @@
   }
   function hideMs() {
     ms.hidden = true;
+    modal(ms, false);
     document.documentElement.classList.remove('msearch-open');
+    if (msReturn && msReturn !== document.body) msReturn.focus({ preventScroll: true }); // tillbaka till knappen man kom från
+    msReturn = null;
   }
   function closeMs() {
     if (ms.hidden) return;
@@ -887,19 +935,21 @@
   $('#msearchBack').addEventListener('click', closeMs);
   msIn.addEventListener('input', renderMs);
   msIn.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') closeMs();
     if (e.key === 'Enter') { e.preventDefault(); msIn.blur(); } // stäng tangentbordet och visa träffarna
   });
+  ms.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMs(); });
   msBody.addEventListener('click', function (e) {
     var row = e.target.closest('[data-pid]'), cat = e.target.closest('[data-g]'), w = e.target.closest('[data-wish-q]');
     if (!row && !cat && !w) return;
     // Skrollning körs när bakåtsteget är klart (annars avbryts den). Val och fokus görs direkt i trycket.
     var later;
+    msReturn = null; modal(ms, false); // fokus ska till det man valde
     if (row) { pickProduct(searchByPid[row.dataset.pid], true); later = scrollToArea; }
     else if (cat) {
       var chip = el.chips.querySelector('.chip[data-g="' + cat.dataset.g + '"]');
       if (chip) chip.click();
-      later = function () { el.chips.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      if (chip) chip.focus({ preventScroll: true });
+      later = function () { el.chips.scrollIntoView({ behavior: smooth(), block: 'start' }); };
     } else { var q = w.dataset.wishQ; later = function () { wishQuery(q); }; }
     if (msPushed) { afterClose = later; closeMs(); } else { closeMs(); later(); }
   });
@@ -910,7 +960,7 @@
     b.addEventListener('click', function () {
       if (MOBILE.matches) { openMs(); return; }
       ps.focus({ preventScroll: true });
-      ps.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ps.scrollIntoView({ behavior: smooth(), block: 'center' });
     });
   });
 
@@ -1032,10 +1082,13 @@
     $('#installSteps').innerHTML = steps.map(function (s) { return '<li>' + s + '</li>'; }).join('');
     $('#installHint').textContent = hint;
     $('#installArrow').className = 'sheet__arrow' + (isIOS && !isIPad ? ' is-down' : ' is-up');
-    sheet.hidden = false; hideToast();
+    sheet.hidden = false; modal(sheet, true); hideToast();
     sheet.querySelector('.sheet__close').focus();
   }
-  function closeGuide() { sheet.hidden = true; showToast(); }
+  function closeGuide() {
+    sheet.hidden = true; modal(sheet, false); showToast();
+    if (!toast.hidden) installBtn.focus({ preventScroll: true });
+  }
   sheet.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeGuide(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) closeGuide(); });
 
@@ -1048,5 +1101,5 @@
     }
   });
   $('#installClose').addEventListener('click', function () { hideToast(); hiddenByUser = true; store.set('installHidden', true); });
-  window.addEventListener('appinstalled', function () { standalone = true; hideToast(); sheet.hidden = true; });
+  window.addEventListener('appinstalled', function () { standalone = true; hideToast(); if (!sheet.hidden) closeGuide(); });
 })();

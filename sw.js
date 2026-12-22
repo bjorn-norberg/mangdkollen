@@ -2,7 +2,7 @@
 
    Varje version sparas som en komplett uppsättning: startsidan och de filer den pekar på hämtas tillsammans
    vid installationen och ändras sedan inte. Offline visas därför aldrig en blandning av två versioner. */
-const VERSION = 'atgang-v42';
+const VERSION = 'atgang-v43';
 const V = VERSION.split('-v')[1];   // samma nummer som ?v= i index.html
 const HOME = './';                  // index.html omdirigeras till / hos Cloudflare och kan inte användas som reservsida
 const SHELL = [
@@ -24,10 +24,23 @@ const WAIT = 2500;  // så länge väntar startsidan på nätet innan den sparad
 const DEV = location.hostname === 'localhost';  // lokal utveckling: alltid färska filer
 
 self.addEventListener('install', (e) => {
-  // no-cache: hoppa över webbläsarens HTTP-cache, som annars kan lämna ut filer från förra versionen
-  const files = SHELL.map((u) => new Request(u, { cache: 'no-cache' }));
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(files)).then(() => self.skipWaiting()));
+  e.waitUntil(save().then(() => self.skipWaiting()));
 });
+
+// Hämtar hela uppsättningen och sparar den bara om alla filer hör till den här versionen. Under en publicering kan
+// servern i några sekunder lämna ut gamla filer på nya adresser. Då avbryts installationen och webbläsaren försöker
+// igen vid nästa besök. Märket /* Mängdkollen vNN */ sätts av tools/version.py.
+async function save() {
+  const files = await Promise.all(SHELL.map(async (u) => {
+    const res = await fetch(new Request(u, { cache: 'no-cache' }));  // förbi webbläsarens HTTP-cache
+    if (!res.ok) throw new Error(`${u}: ${res.status}`);
+    const mark = u === HOME ? `app.js?v=${V}"` : u.includes(`?v=${V}`) ? `/* Mängdkollen v${V} */` : '';
+    if (mark && !(await res.clone().text()).includes(mark)) throw new Error(`${u}: fel version`);
+    return [u, res];
+  }));
+  const cache = await caches.open(VERSION);
+  await Promise.all(files.map(([u, res]) => cache.put(u, res)));
+}
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
