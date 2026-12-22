@@ -3,13 +3,14 @@
 Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 
 ## Nuläge
-- **v48 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester, v47 rumsmått, v48 delbar länk). v39 (56d6446) bekräftades fungera på iPhone.
+- **v49 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester, v47 rumsmått, v48 delbar länk, v49 självläkning vid publicering). v39 (56d6446) bekräftades fungera på iPhone.
 - Mörkt tema är standard (`:root`), ljust via `:root[data-theme="light"]`. `syncTheme()` sätter `theme-color`.
 - Topbar: helt solid, ingen blur. `apple-mobile-web-app-status-bar-style` = `black`.
 - Standalone-tabbar: halvgenomskinlig med blur (användarens val).
 - `.resultbar` (gul, flytande 12 px från kanterna) tonas in på plats.
 
 ## Öppet
+- Användaren provar på iPhone: "Dela uträkningen" och ett testmeddelande från kontaktformuläret. Inget nytt bygge är beställt (2026-12-22).
 - Kolla att toppen (logga, sökfält) är skarp i installerad app efter att den lagts till på hemskärmen på nytt.
 - Manifestets `id` ska vara kvar som det är: byts det kan installerade appar räknas som en annan app.
 
@@ -29,6 +30,9 @@ Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 
 ## Delbar länk – klart i v48
 Knapp vid resultatet: delningsmenyn på telefon, kopiering på dator. Allt ligger i adressens #-del (`#p=A229&n=alfix-planemix-10&a=…`), format beskrivet vid `shareUrl` i app.js. Åtgångsradernas id (A001 …) får därför inte återanvändas för andra produkter, och byter en produkt namn slutar gamla länkar att fungera. Mottagarens egen uträkning skrivs inte över förrän hen ändrar något.
+
+## Självläkning vid publicering – klart i v49
+Cloudflare kan i någon minut blanda filer från två versioner, och webbläsaren sparar js/css i 4 timmar. Skriptet sist i `index.html` jämför därför versionerna (första raden i app.js, data.js och styles.css), hämtar om filerna och laddar om sidan högst fyra gånger. Ny kod i app.js ska ändå tåla den förra versionens `index.html`: element som inte finns där får inte ge fel.
 
 ## Idéer
 - ~~Inköpslista~~ – användaren valde bort den 2026-12-22

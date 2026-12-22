@@ -56,7 +56,7 @@
     })();
   </script>
   <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=48">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 <body>
   <a class="skip" href="#kalkyl">Hoppa till kalkylatorn</a>
@@ -359,7 +359,43 @@
     </div>
   </div>
 
-  <script src="data.js?v=48"></script>
-  <script src="app.js?v=48"></script>
+  <script src="data.js?v=49"></script>
+  <script src="app.js?v=49"></script>
+  <script>
+    // Strax efter en publicering kan servern i någon minut blanda filer från två versioner, och då kan kalkylatorn vara tom.
+    // Stämmer inte versionerna hämtas filerna på nytt (förbi webbläsarens cache) och sidan laddas om, högst fyra gånger.
+    (function () {
+      var MK = window.MK || {}, KEY = 'omladdningar', WAIT = [500, 3000, 8000, 15000], urls = [], mixed = false, busy = false, n;
+      MK.styles = getComputedStyle(document.documentElement).getPropertyValue('--v').trim();
+      document.querySelectorAll('link[rel="stylesheet"], script[src]').forEach(function (el) {
+        var u = el.getAttribute('href') || el.getAttribute('src'), m = /^(\w+)\.\w+\?v=(\d+)$/.exec(u);
+        if (!m) return;
+        urls.push(u);
+        if (String(MK[m[1]]) !== m[2]) mixed = true;
+      });
+      try { n = +sessionStorage.getItem(KEY) || 0; if (!mixed) sessionStorage.removeItem(KEY); } catch (e) { n = WAIT.length; }
+      if (!mixed && MK.ready) return;
+
+      function reload(count) {
+        try { sessionStorage.setItem(KEY, count); } catch (e) {}
+        var go = function () { location.reload(); };
+        Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(go, go);
+      }
+      function say(title, text, button) {
+        var box = document.getElementById('result');
+        box.innerHTML = '<div class="note note--warn" role="status"><strong>' + title + '</strong><p>' + text + '</p>' +
+          (button ? '<button type="button" class="btn2">Ladda om</button>' : '') + '</div>';
+        if (button) box.querySelector('button').addEventListener('click', function () { reload(0); });
+      }
+      if (mixed && n < WAIT.length) {
+        if (!MK.ready) say('Sidan uppdateras', 'En ny version är på väg ut. Sidan laddas om av sig själv om en liten stund.');
+        ['input', 'click'].forEach(function (ev) { document.addEventListener(ev, function () { busy = true; }, true); });
+        // Fungerar kalkylatorn ändå, och besökaren har börjat använda den, får den vara i fred
+        setTimeout(function () { if (!(MK.ready && busy)) reload(n + 1); }, WAIT[n]);
+      } else if (!MK.ready) {
+        say('Kalkylatorn kunde inte laddas', 'Vänta en liten stund och försök igen.', true);
+      }
+    })();
+  </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* Mängdkollen v48 */
+/* Mängdkollen v49 */ (window.MK = window.MK || {}).app = 49;
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
@@ -1335,4 +1335,6 @@
   });
   $('#installClose').addEventListener('click', function () { hideToast(); hiddenByUser = true; store.set('installHidden', true); });
   window.addEventListener('appinstalled', function () { standalone = true; hideToast(); if (!sheet.hidden) closeGuide(); });
+
+  window.MK.ready = true;  // hela skriptet har körts; läses av skriptet sist i index.html
 })();
