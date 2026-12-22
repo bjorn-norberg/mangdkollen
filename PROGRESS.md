@@ -3,7 +3,7 @@
 Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 
 ## Nuläge
-- **v45 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden). v39 (56d6446) bekräftades fungera på iPhone.
+- **v46 live** (v40 rättade kalkyler, v41 offlineläge, v42 registersök, länkar och 404-sida, v43 tillgänglighet, v44 design, v45 typsnitt och säkerhetshuvuden, v46 räknetester). v39 (56d6446) bekräftades fungera på iPhone.
 - Mörkt tema är standard (`:root`), ljust via `:root[data-theme="light"]`. `syncTheme()` sätter `theme-color`.
 - Topbar: helt solid, ingen blur. `apple-mobile-web-app-status-bar-style` = `black`.
 - Standalone-tabbar: halvgenomskinlig med blur (användarens val).
@@ -22,7 +22,7 @@ Regler, filer och publicering står i `CLAUDE.md`. Uppdaterad 2026-12-22.
 3. ~~Tillgänglighet~~ – klart i v43: piltangenter och fokus i materialtyp, kort uppläsning av svaret, tydligare fokusram och fältkanter, fokus stannar i öppna vyer, mindre rörelse respekteras. Dessutom versionsmärke som hindrar blandade versioner i offlineläget.
 4. Kontaktformulär och säkerhet – klart i v45: text om personuppgifter, maxlängd på fälten (Workern kapar meddelanden vid 3 000 tecken), `_headers` med CSP. Kvar: Turnstile (kräver nyckel för bygg.junestaden.se och ändring av `TURNSTILE_REQUIRED` i Workern, som ligger i VVS-Formelsamlings repo).
 5. Design – klart i v44: starttjocklek som passar produkten (eget värde ändras aldrig, knapp "Räkna med X mm" vid fel), Yta och tjocklek bredvid varandra högre upp på mobilen, gul yta bara på resultatet, tydlig "Räkna"-knapp, jämnare avstånd och hopp. Typsnittet Archivo (`fonts/`, OFL) för rubriker och siffror är med i v45.
-6. Räkneexempel som automatiska tester. Rensa oanvänd CSS.
+6. Automatiska räknetester (`tools/test.js`, bara lokalt) och rensad CSS – klart i v46. Service workern kan inte testas i den inbyggda webbläsaren på riktiga sajten (registreringen nekas där); Edge fungerar.
 
 ## Idéer
 - Inköpslista

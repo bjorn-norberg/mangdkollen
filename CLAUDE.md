@@ -23,8 +23,9 @@ Statisk PWA som räknar ut hur mycket avjämningsmassa, fix, bruk, fog, silikon,
 
 ## Publicering (bara när användaren säger "publicera")
 1. `python tools/version.py NN` sätter versionen i `sw.js`, `index.html` och märket överst i styles.css, app.js och data.js. Utan nummer kontrollerar skriptet att allt stämmer. Stämmer de inte sparas inget för offlineläget.
-2. Committa bara berörda filer, `git push origin main`.
-3. Verifiera live: sw.js-versionen, `?v=NN` och att app.js/data.js/styles.css är samma som lokalt (Cloudflare kan ge gamla filer i några sekunder).
+2. `node tools/test.js` ska ge OK (provar alla produkter i den riktiga sidan via Edge, cirka fem sekunder). Ändras ett värde med flit kan `FACIT` i testet behöva ändras.
+3. Committa bara berörda filer, `git push origin main`.
+4. Verifiera live: sw.js-versionen, `?v=NN` och att app.js/data.js/styles.css är samma som lokalt (Cloudflare kan ge gamla filer i några sekunder).
 
 ## Safari 26 nedre verktygsrad
 Safari färgar nedre raden efter ett fixed/sticky-element i mitten 4 px ovanför viewportens underkant, om elementet är ≥ 90 % brett, > 10 px högt, opacity ≥ 0.1 och synligt. Safari **minns** elementet så länge det har `visibility: visible`. Därför är `.resultbar` `visibility: hidden` när den är dold och tonas in på plats i stället för att glida. Reserv om det krånglar: smalare kort (left/right 7 %). Lokal modell: `.claude/rb-modell.js` (`window.rbModel.run(window)`).

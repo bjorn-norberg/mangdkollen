@@ -1,4 +1,4 @@
-/* Mängdkollen v45 */
+/* Mängdkollen v46 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';

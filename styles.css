@@ -1,4 +1,4 @@
-/* Mängdkollen v45 */
+/* Mängdkollen v46 */
 /* =========================================================
    Mängdkollen – tema
    Mörkt:  antracit med byggul accent. Är standard och följer inte enhetens inställning.
@@ -215,8 +215,6 @@ textarea.input { resize: vertical; min-height: 90px; }
 .btn:hover { background: var(--accent-strong); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn[disabled] { opacity: .6; cursor: progress; }
-.btn--ghost { background: transparent; color: var(--text); border: 1.5px solid var(--line); box-shadow: none; }
-.btn--ghost:hover { background: var(--surface-2); }
 /* Mindre knapp utan fyllning, t.ex. Räkna i registret */
 .btn2 {
   display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 4px 16px;
@@ -226,9 +224,6 @@ textarea.input { resize: vertical; min-height: 90px; }
 .btn2:hover { border-color: var(--accent-text); }
 .note .btn2 { margin-top: 10px; }
 .btn--small { min-height: 36px; padding: 6px 14px; font-size: .9rem; }
-
-.check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: .92rem; cursor: pointer; white-space: nowrap; }
-.check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
 /* ---------- Kalkylator ---------- */
 .calc { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -268,14 +263,6 @@ textarea.input { resize: vertical; min-height: 90px; }
 .note p { margin: 0; }
 .source { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 700; font-size: .9rem; }
 .empty { color: var(--muted); }
-
-/* ---------- Verktyg ---------- */
-.tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.tool { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-.tool h3 { margin: 0; }
-.tool__formula { font: 600 .8rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--muted); margin: 0; }
-.tool__out { display: block; margin-top: auto; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: .92rem; min-height: 64px; }
-.tool__out b { font: 800 1.3rem var(--font-display); color: var(--accent-text); }
 
 /* ---------- Register ---------- */
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
@@ -318,7 +305,6 @@ textarea.input { resize: vertical; min-height: 90px; }
 }
 .reg li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s ease, transform .15s ease; }
 .reg li:hover { border-color: var(--field); }
-.reg__brand { font-size: .75rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 700; }
 .reg__name { font-weight: 800; line-height: 1.25; }
 .reg__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; align-items: center; }
 .reg__meta a { font-size: .82rem; font-weight: 700; margin-left: auto; color: var(--muted); }
@@ -363,11 +349,7 @@ textarea.input { resize: vertical; min-height: 90px; }
 @media (max-width: 920px) {
   .calc { grid-template-columns: minmax(0, 1fr); }
   .result { position: relative; top: auto; } /* relative: den randiga kanten ska följa kortet */
-  .tools { grid-template-columns: 1fr 1fr; }
   .contact { grid-template-columns: 1fr; }
-}
-@media (max-width: 720px) {
-  .tools { grid-template-columns: 1fr; }
 }
 @media (max-width: 520px) {
   .grid-2 { grid-template-columns: 1fr; }
@@ -440,7 +422,6 @@ html.standalone #kalkyl { padding-top: 20px; scroll-margin-top: -6px; }
   .source { min-height: 44px; margin-top: 8px; }
   .installcard__close { min-width: 44px; min-height: 44px; }
   .switch { padding: 8px 4px; }
-  .check { min-height: 44px; }
 }
 
 /* ---------- Navigering på mobil ---------- */
