@@ -1,4 +1,4 @@
-/* Mängdkollen v43 */
+/* Mängdkollen v44 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
@@ -142,7 +142,8 @@
     perGroup: saved.perGroup || {},  // senaste val per kategori: { grupp: { brand, usageId } }
     fogId: saved.fogId || null,      // vald fog- eller silikonprodukt från registret; null = den allmänna räknaren
     rho: saved.rho || null,          // egen densitet i den allmänna fogräknaren
-    tKey: saved.tKey || 'std', thick: saved.thick || {} };  // fix har tunna skikt och därför en egen tjocklek
+    tKey: saved.tKey || 'std', thick: saved.thick || {},  // fix har tunna skikt och därför en egen tjocklek
+    tOwn: saved.tOwn || null };      // har man skrivit tjockleken själv? { std: true, fix: true }
   SAVED_INPUTS.forEach(function (k) { if (saved[k] != null) el[k].value = saved[k]; });
   var JOINT_HINT = el.jointHint.textContent;
 
@@ -349,18 +350,38 @@
     el.thickness.readOnly = open;
     syncSlope();
   }
-  el.slopeToggle.addEventListener('click', function () { setSlope(el.slopeBox.hidden); update(); });
+  el.slopeToggle.addEventListener('click', function () { setSlope(el.slopeBox.hidden); state.tOwn[state.tKey] = true; update(); });
   // Fix läggs i 3–5 mm, avjämning ofta i 10 mm eller mer. Tjockleken får därför inte följa med mellan dem.
   var THICK_DEFAULT = { std: '10', fix: '4' };
+  // Sparat innan tOwn fanns: ett annat värde än standard har man skrivit själv
+  if (!state.tOwn) {
+    state.tOwn = {};
+    if (saved.thickness != null) state.tOwn[state.tKey] = saved.thickness !== THICK_DEFAULT[state.tKey];
+    Object.keys(state.thick).forEach(function (k) { if (k !== state.tKey) state.tOwn[k] = state.thick[k] !== THICK_DEFAULT[k]; });
+  }
+  function inLayer(u, t) { return Math.min(Math.max(t, u.layerMin != null ? u.layerMin : t), u.layerMax != null ? u.layerMax : Infinity); }
+  function setThickness(t) { el.thickness.value = String(t).replace('.', ','); }
   function syncThickness(u) {
     var key = u.group === 'Fix' ? 'fix' : 'std';
     el.slopeToggle.hidden = key === 'fix';
-    if (key === state.tKey) return;
-    state.thick[state.tKey] = el.thickness.value;
-    if (!el.slopeBox.hidden) setSlope(false);
-    el.thickness.value = state.thick[key] || THICK_DEFAULT[key];
-    state.tKey = key;
+    if (key !== state.tKey) {
+      state.thick[state.tKey] = el.thickness.value;
+      if (!el.slopeBox.hidden) setSlope(false);
+      el.thickness.value = state.thick[key] || THICK_DEFAULT[key];
+      state.tKey = key;
+    }
+    // Börja på en tjocklek som produkten klarar. Ett värde man har skrivit själv ändras aldrig.
+    if (!state.tOwn[key]) setThickness(inLayer(u, +THICK_DEFAULT[key]));
   }
+  el.thickness.addEventListener('input', function () { state.tOwn[state.tKey] = true; });
+  el.result.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-thick]');
+    if (!b) return;
+    state.tOwn[state.tKey] = true;
+    setThickness(b.dataset.thick);
+    update();
+    el.result.focus({ preventScroll: true }); // knappen försvinner när svaret visas
+  });
   function syncSlope() {
     if (el.slopeBox.hidden) return;
     var a = num(el.slopeMin), b = num(el.slopeMax);
@@ -409,7 +430,7 @@
     el.productPick.dataset.hidden = String(isFogGroup);
     if (!isFog() && state.usageId) state.perGroup[state.group] = { brand: state.brand, usageId: state.usageId };
     var snapshot = { group: state.group, brand: state.brand, usageId: state.usageId, perGroup: state.perGroup,
-      fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick };
+      fogId: state.fogId, rho: state.rho, tKey: state.tKey, thick: state.thick, tOwn: state.tOwn };
     SAVED_INPUTS.forEach(function (k) { snapshot[k] = el[k].value; });
     store.set('calc', snapshot);
 
@@ -441,7 +462,7 @@
 
     var A = num(el.area), T = num(el.thickness), W = num(el.waste) / 100;
     var pk = selectedPack(), P = pk ? pk.kg : NaN;
-    var err = null;
+    var err = null, better = null;
     var tl = num(el.tileL) * 10, tb = num(el.tileB) * 10, jw = num(el.jointW), jd = num(el.jointD);
     var sw = num(el.sealW), sd = num(el.sealD), sl = num(el.sealLen);
     el.area.setAttribute('aria-invalid', String(!isSeal && !(A > 0)));
@@ -458,9 +479,11 @@
       var span = u.layerMin == null ? 'högst ' + nf1.format(u.layerMax) : u.layerMax == null ? 'minst ' + nf1.format(u.layerMin) :
         nf1.format(u.layerMin) + '–' + nf1.format(u.layerMax);
       err = 'Skikttjockleken ' + nf1.format(T) + ' mm passar inte produkten (' + span + ' mm). Välj en annan produkt eller justera skiktet.';
+      if (el.slopeBox.hidden) better = inLayer(u, T);
     }
     if (err) {
-      el.result.innerHTML = head + '<div class="note note--warn"><strong>Kan inte räkna ännu</strong><p>' + esc(err) + '</p></div>' + checkNote(u) + sourceLink(u);
+      el.result.innerHTML = head + '<div class="note note--warn"><strong>Kan inte räkna ännu</strong><p>' + esc(err) + '</p>' +
+        (better != null ? '<button type="button" class="btn2" data-thick="' + better + '">Räkna med ' + nf1.format(better) + ' mm</button>' : '') + '</div>' + checkNote(u) + sourceLink(u);
       return;
     }
 
@@ -649,7 +672,7 @@
   function calcItem(p) {
     return '<li><span class="reg__name">' + esc(p.name) + '</span>' +
       '<div class="reg__meta"><span class="tag">' + esc(p.category) + '</span>' +
-      '<button class="reg__use" type="button" data-u="' + firstEnabled[p.id] + '">Räkna</button>' + source(p) + '</div></li>';
+      '<button class="reg__use btn2" type="button" data-u="' + firstEnabled[p.id] + '" aria-label="Räkna ' + esc(p.name) + '">Räkna</button>' + source(p) + '</div></li>';
   }
   function missItem(p) {
     var gone = /utg/i.test(p.status || '');
