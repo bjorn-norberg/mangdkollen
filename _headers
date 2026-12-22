@@ -1,0 +1,9 @@
+# Svarshuvuden hos Cloudflare Pages.
+# script-src behöver 'unsafe-inline': sidan har korta inline-skript och Cloudflare lägger till ett eget som ändras vid varje besök.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://junestaden-kontakt.bjorn-jkpg.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://junestaden.se https://*.junestaden.se
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=15552000
+
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

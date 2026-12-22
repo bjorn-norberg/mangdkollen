@@ -2,7 +2,7 @@
 
    Varje version sparas som en komplett uppsättning: startsidan och de filer den pekar på hämtas tillsammans
    vid installationen och ändras sedan inte. Offline visas därför aldrig en blandning av två versioner. */
-const VERSION = 'atgang-v44';
+const VERSION = 'atgang-v45';
 const V = VERSION.split('-v')[1];   // samma nummer som ?v= i index.html
 const HOME = './';                  // index.html omdirigeras till / hos Cloudflare och kan inte användas som reservsida
 const SHELL = [
@@ -10,6 +10,7 @@ const SHELL = [
   `styles.css?v=${V}`,
   `app.js?v=${V}`,
   `data.js?v=${V}`,
+  'fonts/archivo-latin.woff2',
   'manifest.webmanifest',
   'icons/icon.svg?v=3',
   'favicon.ico?v=3',

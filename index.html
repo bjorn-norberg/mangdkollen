@@ -55,7 +55,8 @@
       if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.documentElement.classList.add('standalone');
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=44">
+  <link rel="preload" href="fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=45">
 </head>
 <body>
   <a class="skip" href="#kalkyl">Hoppa till kalkylatorn</a>
@@ -273,14 +274,15 @@
           </div>
           <form class="contact__form" id="contactForm" novalidate>
             <div class="grid-2 grid-2--tight">
-              <label class="field"><span class="label">Namn</span><input class="input" name="namn" autocomplete="name" required></label>
-              <label class="field"><span class="label">E-post</span><input class="input" name="epost" type="email" autocomplete="email" inputmode="email" required></label>
-              <label class="field"><span class="label">Fabrikat</span><input class="input" name="fabrikat" list="brandList" placeholder="t.ex. Weber"></label>
-              <label class="field"><span class="label">Produkt</span><input class="input" name="produkt" placeholder="t.ex. weberfloor 110"></label>
+              <label class="field"><span class="label">Namn</span><input class="input" name="namn" maxlength="100" autocomplete="name" required></label>
+              <label class="field"><span class="label">E-post</span><input class="input" name="epost" type="email" maxlength="200" autocomplete="email" inputmode="email" required></label>
+              <label class="field"><span class="label">Fabrikat</span><input class="input" name="fabrikat" maxlength="60" list="brandList" placeholder="t.ex. Weber"></label>
+              <label class="field"><span class="label">Produkt</span><input class="input" name="produkt" maxlength="100" placeholder="t.ex. weberfloor 110"></label>
             </div>
-            <label class="field"><span class="label">Meddelande</span><textarea class="input" name="meddelande" rows="3" placeholder="Länk till produktblad eller annat som är bra att veta"></textarea></label>
+            <label class="field"><span class="label">Meddelande</span><textarea class="input" name="meddelande" rows="3" maxlength="2700" placeholder="Länk till produktblad eller annat som är bra att veta"></textarea></label>
             <input class="hp" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
             <datalist id="brandList"></datalist>
+            <p class="contact__privacy">Uppgifterna mejlas till mig och används bara för att svara dig. De sparas inte på sajten. Vill du att jag raderar dem, skriv det i ett meddelande här.</p>
             <div class="contact__actions">
               <button class="btn" type="submit">Skicka önskemål</button>
               <p class="form-msg" id="formMsg" role="status"></p>
@@ -348,7 +350,7 @@
     </div>
   </div>
 
-  <script src="data.js?v=44"></script>
-  <script src="app.js?v=44"></script>
+  <script src="data.js?v=45"></script>
+  <script src="app.js?v=45"></script>
 </body>
 </html>

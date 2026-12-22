@@ -1,11 +1,11 @@
-/* Mängdkollen v44 */
+/* Mängdkollen v45 */
 /* Mängdkollen – räkna åtgång för avjämning, fix och bruk */
 (function () {
   'use strict';
 
   // ---- Inställningar för kontaktformuläret --------------------------------
   // formEndpoint: Cloudflare Workern som mejlar meddelandet vidare (samma som för vvs.junestaden.se).
-  //               Sajtens adress måste finnas med i SITES i Workern (Junestaden/worker/contact.js).
+  //               Sajtens adress måste finnas med i SITES i Workern (worker/contact.js i VVS-Formelsamlings repo).
   var CONFIG = {
     name: 'Björn',
     formEndpoint: 'https://junestaden-kontakt.bjorn-jkpg.workers.dev/api/contact'

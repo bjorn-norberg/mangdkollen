@@ -15,6 +15,8 @@ Statisk PWA som räknar ut hur mycket avjämningsmassa, fix, bruk, fog, silikon,
 
 ## Filer
 - `index.html`, `styles.css`, `app.js` (IIFE), `manifest.webmanifest`, `sw.js` (sidan: nätet först i högst 2,5 s; filer: sparad kopia per version. På `localhost` alltid nätet)
+- `_headers` (Cloudflare Pages): CSP m.m. Nya externa adresser (skript, bilder, fetch) måste läggas till där, annars blockeras de. Gäller inte i den lokala förhandsvisningen
+- `fonts/archivo-latin.woff2`: sparas som `immutable`, så byt filnamn om filen byts
 - `data.js` = `window.ATGANG_DATA`, genereras av `tools/build_data.py` + `tools/produkter_extra.py`
 - Gitignorerat: `tools/`, `xlsx/`, `VERIFIERING.md`, `.claude/`, `INSTRUKTIONER.md` (konto-/domäninfo)
 - Lokal förhandsvisning: `.claude/launch.json` → "mangdkollen" (`python -m http.server 8777`). Testa med mobil-preset.

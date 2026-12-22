@@ -1,4 +1,4 @@
-/* Mängdkollen v44 */
+/* Mängdkollen v45 */
 /* =========================================================
    Mängdkollen – tema
    Mörkt:  antracit med byggul accent. Är standard och följer inte enhetens inställning.
@@ -28,7 +28,7 @@
   --stripe-b: #ffc20e;
   --radius: 14px;
   --radius-sm: 9px;
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
@@ -54,6 +54,14 @@
   --stripe-a: #1f2123;
   --stripe-b: #ffc20e;
   color-scheme: light;
+}
+
+/* ---------- Typsnitt ---------- */
+/* Archivo för rubriker och siffror. Ligger på sajten, så inget hämtas från andra. Licens: SIL Open Font License 1.1,
+   Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) */
+@font-face {
+  font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("fonts/archivo-latin.woff2") format("woff2");
 }
 
 /* ---------- Bas ---------- */
@@ -325,6 +333,7 @@ textarea.input { resize: vertical; min-height: 90px; }
 .contact__name { font-weight: 800; color: var(--text) !important; }
 .contact__form { display: flex; flex-direction: column; gap: 12px; }
 .contact__actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.contact__privacy { margin: 0; font-size: .85rem; color: var(--muted); }
 .form-msg { margin: 0; font-weight: 600; font-size: .92rem; }
 .form-msg.ok { color: var(--ok); }
 .form-msg.err { color: var(--danger); }
