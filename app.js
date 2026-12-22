@@ -363,8 +363,11 @@
 
   var bagIcon = '<svg class="bags__icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 8h22l3 6-2 20H8L6 14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 14h28M14 21h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
+  // Några datablad finns bara hos återförsäljare
+  var RETAILER = /^https:\/\/[^/]*(derome\.se|bygma\.se|k-rauta\.fi)\//;
   function sourceLink(u) {
-    return u.url ? '<a class="source" href="' + esc(u.url) + '" target="_blank" rel="noopener">Öppna tillverkarens källa ↗</a>' : '';
+    return u.url ? '<a class="source" href="' + esc(u.url) + '" target="_blank" rel="noopener">' +
+      (RETAILER.test(u.url) ? 'Öppna uppgiften hos återförsäljaren ↗' : 'Öppna tillverkarens källa ↗') + '</a>' : '';
   }
   function checkNote(u) {
     var parts = [];
@@ -590,6 +593,10 @@
   });
   var productById = {};
   D.products.forEach(function (p) { productById[p.id] = p; });
+  // Sökbar text per produkt, utan accenter. Silikonerna heter bara ES, SMP osv. och får därför ordet med.
+  var regHay = {};
+  D.products.forEach(function (p) { regHay[p.id] = norm(p.brand + ' ' + p.name + ' ' + p.category); });
+  D.usage.forEach(function (u) { if (u.model === 'SEALANT') regHay[u.productId] += ' silikon mjukfog'; });
   var CHEVRON = '<svg class="regg__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   var byName = function (a, b) { return a.name.localeCompare(b.name, 'sv'); };
 
@@ -611,14 +618,14 @@
   }
 
   function renderReg() {
-    var q = reg.q.trim().toLowerCase();
+    var q = reg.q.trim(), words = queryWords(q);
     var searching = !!(q || reg.brand);
     var nCalc = 0, nMiss = 0, nGroups = 0;
     var html = brandNames.map(function (name) {
       if (reg.brand && name.toLowerCase() !== reg.brand.toLowerCase()) return '';
       var ps = D.products.filter(function (p) {
         return p.brand.toLowerCase() === name.toLowerCase() &&
-          (!q || (p.brand + ' ' + p.name + ' ' + p.category).toLowerCase().indexOf(q) >= 0);
+          words.every(function (w) { return regHay[p.id].indexOf(w) >= 0; });
       });
       if (!ps.length) return '';
       var calc = ps.filter(function (p) { return firstEnabled[p.id]; }).sort(byName);
@@ -639,7 +646,7 @@
     }).join('');
     regList.innerHTML = html || '<p class="regg__empty">Inga produkter matchar sökningen.</p>';
     regCount.textContent = searching
-      ? (nCalc + nMiss) + ' träffar i ' + nGroups + ' fabrikat'
+      ? (nCalc + nMiss) + (nCalc + nMiss === 1 ? ' träff i ' : ' träffar i ') + nGroups + ' fabrikat'
       : nCalc + ' produkter med kalkyl från ' + nGroups + ' fabrikat' + (nMiss ? ' · ' + nMiss + ' saknar åtgångsvärde' : '');
     regToggle.hidden = searching;
     syncToggle();

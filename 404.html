@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sidan finns inte | Mängdkollen</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#17181a">
+  <link rel="icon" href="/icons/icon.svg?v=3" type="image/svg+xml">
+  <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <!-- Egen stil: sidan visas på valfri adress och ska inte bero på versionsnumren i index.html -->
+  <style>
+    :root { --bg: #17181a; --text: #f6f4ef; --muted: #c6c3bb; --line: #59606a; color-scheme: dark; }
+    :root[data-theme="light"] { --bg: #f4f1ea; --text: #1f2123; --muted: #5e5c56; --line: #8d877a; color-scheme: light; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    main { padding: 24px; max-width: 34rem; }
+    img { display: block; border-radius: 14px; }
+    h1 { font-size: clamp(1.6rem, 6vw, 2.2rem); line-height: 1.15; margin: 20px 0 8px; }
+    p { margin: 0 0 20px; color: var(--muted); }
+    .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+    a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 9px; font-weight: 700; text-decoration: none; color: var(--text); border: 1.5px solid var(--line); box-sizing: border-box; }
+    a.main { background: #ffc20e; border-color: #ffc20e; color: #17181a; }
+    a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="" width="64" height="64">
+    <h1>Sidan finns inte</h1>
+    <p>Adressen kan vara felskriven eller gammal. Kalkylatorn och produktregistret finns på startsidan.</p>
+    <p class="links"><a class="main" href="/#kalkyl">Till kalkylatorn</a><a href="/#register">Produktregister</a></p>
+  </main>
+</body>
+</html>
